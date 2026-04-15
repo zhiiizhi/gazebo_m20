@@ -1,0 +1,67 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 200 # 提高控制频率，力矩控制更稳定
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    joint_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+    wheel_velocity_controller:
+      type: effort_controllers/JointGroupEffortController # 轮子也用力矩控制器
+
+# 腿部关节轨迹控制器：核心用力矩闭环控制
+# 腿部关节轨迹控制器：优化静态支撑能力
+joint_trajectory_controller:
+  ros__parameters:
+    joints:
+      - fl_hipx_joint
+      - fl_hipy_joint
+      - fl_knee_joint
+      - fr_hipx_joint
+      - fr_hipy_joint
+      - fr_knee_joint
+      - hl_hipx_joint
+      - hl_hipy_joint
+      - hl_knee_joint
+      - hr_hipx_joint
+      - hr_hipy_joint
+      - hr_knee_joint
+    command_interfaces:
+      - effort
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: true
+    open_loop_control: false
+    # 核心1：放宽力矩上限，给足支撑力（不超过URDF额定76.4N·m）
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 0.0
+      joint:
+        trajectory: 0.05
+        goal: 0.03
+        effort: 60.0
+    # 核心2：优化PID，增加积分项消除自重导致的静态误差
+    gains:
+      fl_hipx_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      fl_hipy_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      fl_knee_joint: {p: 100.0, i: 1.0, d: 8.0, i_clamp: 20.0}
+      fr_hipx_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      fr_hipy_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      fr_knee_joint: {p: 100.0, i: 1.0, d: 8.0, i_clamp: 20.0}
+      hl_hipx_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      hl_hipy_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      hl_knee_joint: {p: 100.0, i: 1.0, d: 8.0, i_clamp: 20.0}
+      hr_hipx_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      hr_hipy_joint: {p: 80.0, i: 0.8, d: 6.0, i_clamp: 15.0}
+      hr_knee_joint: {p: 100.0, i: 1.0, d: 8.0, i_clamp: 20.0}
+
+# 轮子速度控制器：通过力矩控制速度
+wheel_velocity_controller:
+  ros__parameters:
+    joints:
+      - fl_wheel_joint
+      - fr_wheel_joint
+      - hl_wheel_joint
+      - hr_wheel_joint
